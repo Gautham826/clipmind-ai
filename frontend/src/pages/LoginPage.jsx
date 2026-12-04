@@ -72,6 +72,15 @@ function LoginAside() {
   );
 }
 
+// Public demo site only: VITE_DEMO_PASSWORD (set in Vercel) shows one-click
+// demo sign-ins. The admin demo account is never listed here.
+const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || "";
+const DEMO_ACCOUNTS = [
+  { email: "creator@clipmind.demo", label: "Creator", icon: "movie_edit" },
+  { email: "educator@clipmind.demo", label: "Educator", icon: "school" },
+  { email: "learner@clipmind.demo", label: "Learner", icon: "menu_book" },
+];
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -82,10 +91,14 @@ export default function LoginPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    await signIn(email, password);
+  }
+
+  async function signIn(emailToUse, passwordToUse) {
     setError("");
     setLoading(true);
     try {
-      const data = await login(email, password);
+      const data = await login(emailToUse, passwordToUse);
       localStorage.setItem("access_token", data.access_token);
       navigate(data.user?.role === "administrator" ? "/admin" : "/dashboard");
     } catch (err) {
@@ -180,6 +193,30 @@ export default function LoginPage() {
           {!loading && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
         </button>
       </form>
+
+      {DEMO_PASSWORD && (
+        <div className="mt-space-md">
+          <p className="font-body-sm text-body-sm text-on-surface-variant text-center mb-2">Or try a demo account</p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ACCOUNTS.map((d) => (
+              <button
+                key={d.email}
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setEmail(d.email);
+                  setPassword(DEMO_PASSWORD);
+                  signIn(d.email, DEMO_PASSWORD);
+                }}
+                className="flex flex-col items-center gap-1 rounded-xl bg-surface-container-high hover:bg-surface-bright ring-1 ring-outline-variant/60 hover:ring-primary-container/60 px-2 py-2.5 text-on-surface transition-colors disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-primary text-[20px]">{d.icon}</span>
+                <span className="font-body-sm text-body-sm font-semibold">{d.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </AuthShell>
   );
 }

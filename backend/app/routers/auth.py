@@ -17,6 +17,7 @@ from app.schemas.user import (
     UserLogin,
     UserOut,
 )
+from app.services.demo import block_if_demo, is_demo_account
 from app.services.mailer import email_configured, send_email
 from app.services.password_reset import create_reset_token, reset_email, reset_link, user_from_reset_token
 from app.services.platform import get_platform_settings, record_event
@@ -100,7 +101,7 @@ def forgot_password(
     _last_reset_request[email] = now
 
     user = db.query(User).filter(User.email.ilike(email)).first()
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or is_demo_account(user):
         return response
 
     link = reset_link(create_reset_token(user))
@@ -118,6 +119,7 @@ def reset_password(payload: ResetPasswordRequest, request: Request, db: Session 
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This reset link is invalid or has expired. Request a new one.",
         )
+    block_if_demo(user, "change their password")
     user.hashed_password = hash_password(payload.new_password)
     # Sign out every device that was logged in with the old password.
     user.token_version = (user.token_version or 0) + 1

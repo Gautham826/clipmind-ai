@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     # tune this further (e.g. back up to "base" or "small" if accuracy
     # matters more than speed for your videos).
     whisper_model: str = "tiny"
+    # Where speech-to-text runs: "local" (Whisper on this machine, the default)
+    # or "groq" (Groq's hosted Whisper, using GROQ_API_KEY). Use "groq" on small
+    # cloud servers such as Render's free plan, which can't fit Whisper in memory.
+    transcribe_with: str = "local"
+    groq_whisper_model: str = "whisper-large-v3-turbo"
 
     # Optional Netscape-format cookies file for yt-dlp. YouTube often shows a
     # "confirm you're not a bot" wall to servers/cloud IPs; exporting cookies
@@ -64,6 +69,19 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""  # defaults to SMTP_USER
     smtp_use_tls: bool = True
+
+    # Demo accounts for a public demo site. When DEMO_ACCOUNTS=true the server
+    # creates (or resets) one account per role at start-up. Demo accounts
+    # can't change their password or email, or delete themselves.
+    demo_accounts: bool = False
+    demo_password: str = "ClipMind@Demo1"
+    # The demo admin is only created when this is set. Keep it private.
+    demo_admin_password: str = ""
+
+    @property
+    def frontend_origins(self) -> list[str]:
+        """FRONTEND_ORIGIN may list several sites, separated by commas."""
+        return [o.strip().rstrip("/") for o in self.frontend_origin.split(",") if o.strip()]
 
     @field_validator("database_url")
     @classmethod

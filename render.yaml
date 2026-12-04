@@ -1,0 +1,30 @@
+# Render Blueprint for the ClipMind AI backend (free plan).
+# Render dashboard: New > Blueprint > pick this repository. Render reads this
+# file, then asks for the values marked "sync: false".
+services:
+  - type: web
+    name: clipmind-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile.render
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL          # Neon connection string
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: FRONTEND_ORIGIN       # your Vercel address, e.g. https://clipmind-ai.vercel.app
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD   # private; leave empty for no demo admin
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TRANSCRIBE_WITH
+        value: groq
+      - key: DEMO_ACCOUNTS
+        value: "true"
+      - key: DEMO_PASSWORD
+        value: ClipMind@Demo1
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "200"

@@ -9,17 +9,62 @@ const client = axios.create({
   baseURL: API_BASE_URL,
 });
 
+// Free cloud servers (e.g. Render) fall asleep when idle and take up to a
+// minute to wake. If a quick read (a GET) is still waiting after a few seconds,
+// tell the page so it can show a "waking up the server" note. Writes (AI
+// quizzes, analysis) and file downloads are skipped: they're slow by nature.
+const SLOW_AFTER_MS = 4000;
+const slowListeners = new Set();
+const slowTimers = new Map();
+let slowCount = 0;
+let nextRequestId = 0;
+
+function setSlow(delta) {
+  slowCount = Math.max(0, slowCount + delta);
+  slowListeners.forEach((fn) => fn(slowCount > 0));
+}
+
+export function onServerSlow(listener) {
+  slowListeners.add(listener);
+  return () => slowListeners.delete(listener);
+}
+
+function watchRequest(config) {
+  const isQuickRead = (config.method || "get").toLowerCase() === "get" && config.responseType !== "blob";
+  if (!isQuickRead) return config;
+  const id = ++nextRequestId;
+  config.slowWatchId = id;
+  slowTimers.set(id, setTimeout(() => {
+    slowTimers.set(id, "slow");
+    setSlow(1);
+  }, SLOW_AFTER_MS));
+  return config;
+}
+
+function settleRequest(config) {
+  const id = config?.slowWatchId;
+  if (!id || !slowTimers.has(id)) return;
+  const timer = slowTimers.get(id);
+  slowTimers.delete(id);
+  if (timer === "slow") setSlow(-1);
+  else clearTimeout(timer);
+}
+
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem("access_token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  return config;
+  return watchRequest(config);
 });
 
 client.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    settleRequest(response.config);
+    return response;
+  },
   (error) => {
+    settleRequest(error.config);
     if (error.response?.status === 401) {
       localStorage.removeItem("access_token");
       if (window.location.pathname !== "/login") {
@@ -31,6 +76,11 @@ client.interceptors.response.use(
 );
 
 export default client;
+
+// Wakes a sleeping server as soon as the site opens (also shows the note).
+export function wakeServer() {
+  return client.get("/api/health").catch(() => {});
+}
 
 export async function login(email, password) {
   const res = await client.post("/api/auth/login", { email, password });

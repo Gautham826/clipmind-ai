@@ -45,7 +45,7 @@ def user_from_reset_token(db: Session, token: str) -> Optional[User]:
 
 
 def reset_link(token: str) -> str:
-    return f"{settings.frontend_origin.rstrip('/')}/reset-password?token={token}"
+    return f"{settings.frontend_origins[0]}/reset-password?token={token}"
 
 
 def reset_email(user: User, link: str) -> tuple[str, str, str]:

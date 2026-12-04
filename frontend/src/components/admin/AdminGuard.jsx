@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { getCurrentUser } from "../../api/client";
 
-const TIMEOUT_MS = 12000;
+// Long enough for a sleeping free cloud server to wake up (about a minute).
+const TIMEOUT_MS = 75000;
 
 // Renders admin pages only for administrators, before they fetch any data.
 // Everyone else is sent to their dashboard. (The API enforces this as well.)
@@ -36,7 +37,7 @@ export default function AdminGuard({ children }) {
           </span>
           <h1 className="font-headline-sm text-headline-sm text-on-surface">Can&apos;t reach the server</h1>
           <p className="font-body-md text-body-md text-on-surface-variant">
-            The ClipMind backend isn&apos;t answering. Check that it&apos;s running (the uvicorn terminal), then try again. It can also be slow for a moment while a long video is being transcribed.
+            The ClipMind backend isn&apos;t answering. Check that it&apos;s running, then try again. It can also be slow for a moment while it starts up or while a long video is being processed.
           </p>
           <div className="flex flex-wrap justify-center gap-space-xs mt-space-xs">
             <button

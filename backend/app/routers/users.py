@@ -8,6 +8,7 @@ from app.models.audit_log import AuditLog
 from app.models.user import User, UserRole
 from app.schemas.user import AccountDeleteConfirm, PasswordChange, UserOut, UserUpdate
 from app.schemas.admin import AuditLogOut
+from app.services.demo import block_if_demo
 from app.services.platform import delete_user_completely, record_event
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -30,6 +31,7 @@ def update_my_profile(
     current_user: User = Depends(get_current_user),
 ):
     """Self-service profile edit: name and/or email."""
+    block_if_demo(current_user, "change their name or email")
     changed = []
     if payload.email is not None and payload.email != current_user.email:
         changed.append("email")
@@ -61,6 +63,7 @@ def change_my_password(
     current_user: User = Depends(get_current_user),
 ):
     """Self-service password change. Requires the current password."""
+    block_if_demo(current_user, "change their password")
     if not verify_password(payload.current_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -87,6 +90,7 @@ def logout_all_devices(
     (including this session's own) will need a fresh login afterwards —
     the frontend logs the current tab out locally right after this call.
     """
+    block_if_demo(current_user, "sign out every device")
     current_user.token_version = (current_user.token_version or 0) + 1
     db.commit()
     record_event(db, "user.logout_all", current_user, request=request)
@@ -106,6 +110,7 @@ def delete_my_account(
     Child rows (transcripts, jobs, stored files, videos) are removed before
     the user row; see app.services.platform.delete_user_completely.
     """
+    block_if_demo(current_user, "be deleted")
     if not verify_password(payload.current_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

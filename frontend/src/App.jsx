@@ -8,6 +8,7 @@ import ResultsPage from "./pages/ResultsPage";
 import MyVideosPage from "./pages/MyVideosPage";
 import DashboardPage from "./pages/DashboardPage";
 import ProfilePage from "./pages/ProfilePage";
+import ServerWakeBanner from "./components/ServerWakeBanner";
 // Less-used pages load on demand to keep the first download small.
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const TranscriptPage = lazy(() => import("./pages/TranscriptPage"));
@@ -66,6 +67,7 @@ function PublicOnlyRoute({ children }) {
 function App() {
   return (
     <BrowserRouter>
+      <ServerWakeBanner />
       <Suspense fallback={<PageFallback />}>
       <Routes>
         <Route path="/home" element={<LandingPage />} />

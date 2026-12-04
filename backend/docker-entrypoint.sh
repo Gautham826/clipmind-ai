@@ -14,6 +14,11 @@ if [ -z "$ok" ]; then
   exit 1
 fi
 
-echo "ClipMind: starting the API on port 8000"
+# Optional demo accounts for a public demo site (DEMO_ACCOUNTS=true).
+python -m app.cli seed-demo --if-enabled || echo "ClipMind: demo accounts skipped (see the message above)."
+
+# Cloud hosts such as Render choose the port through $PORT; Docker Compose uses 8000.
+PORT="${PORT:-8000}"
+echo "ClipMind: starting the API on port $PORT"
 # One worker on purpose: videos are transcribed one at a time inside this process.
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips="*"
+exec uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --proxy-headers --forwarded-allow-ips="*"

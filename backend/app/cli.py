@@ -3,6 +3,7 @@ Command-line helpers, run from the backend folder:
 
     python -m app.cli make-admin you@example.com
     python -m app.cli list-admins
+    python -m app.cli seed-demo          (creates/resets the demo accounts)
 
 Sign-up can't create administrators (by design), so this is how the first
 admin is made: register a normal account in the app, then promote it here.
@@ -51,11 +52,34 @@ def list_admins() -> int:
         db.close()
 
 
+def seed_demo(only_if_enabled: bool = False) -> int:
+    from app.core.config import settings
+    from app.services.demo import seed_demo_accounts
+
+    if only_if_enabled and not settings.demo_accounts:
+        return 0
+    db = SessionLocal()
+    try:
+        results = seed_demo_accounts(db)
+    except ValueError as exc:
+        print(f"ClipMind: demo accounts not created: {exc}")
+        return 1
+    finally:
+        db.close()
+    for email, outcome in results:
+        print(f"ClipMind: demo account {email}: {outcome}")
+    if not settings.demo_admin_password.strip():
+        print("ClipMind: no demo admin (set DEMO_ADMIN_PASSWORD to create admin@clipmind.demo)")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == "make-admin":
         return make_admin(argv[1])
     if argv[:1] == ["list-admins"]:
         return list_admins()
+    if argv[:1] == ["seed-demo"]:
+        return seed_demo(only_if_enabled="--if-enabled" in argv)
     print(__doc__)
     return 1
 

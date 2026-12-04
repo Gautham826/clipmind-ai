@@ -8,13 +8,29 @@ into chapters, tracks the tone over time and shows analytics, all in one place.
 Built for content creators, learners, educators and administrators, each with
 their own role and permissions.
 
+## Live demo
+
+**https://YOUR-APP.vercel.app** <!-- replace with your Vercel address -->
+
+On the login page, click a role under **Or try a demo account**, or sign in with:
+
+| Role | Email | Password |
+|---|---|---|
+| Content Creator | `creator@clipmind.demo` | `ClipMind@Demo1` |
+| Educator | `educator@clipmind.demo` | `ClipMind@Demo1` |
+| Learner | `learner@clipmind.demo` | `ClipMind@Demo1` |
+
+The demo runs on free plans (Vercel, Render, Neon): the first visit can take up
+to a minute while the server wakes up. Demo accounts are reset automatically and
+can't change their password or be deleted.
+
 ---
 
 ## Features
 
 ### Core AI pipeline
 - **Upload or YouTube import**: MP4, MOV, AVI, MKV, WEBM, with file-type and size checks, or any YouTube link (via yt-dlp).
-- **Speech-to-text**: OpenAI Whisper with timestamps. You pick the spoken language (Tamil, Hindi, English and others) or let Whisper detect it.
+- **Speech-to-text**: OpenAI Whisper with timestamps, running locally or on Groq's hosted Whisper (`TRANSCRIBE_WITH=groq`, used online). You pick the spoken language (Tamil, Hindi, English and others) or let Whisper detect it.
 - **AI summaries**: a short summary, a detailed summary and keywords (Groq LLM).
 - **Key moments**: important segments with start and end times. Click one to jump there in the player.
 - **Chapters, highlights and tone**: topic segmentation, highlight extraction and a sentiment timeline.
@@ -44,14 +60,14 @@ their own role and permissions.
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 |
 | Database | PostgreSQL 16 |
-| Speech-to-text | OpenAI Whisper (PyTorch, CPU) |
+| Speech-to-text | OpenAI Whisper (local, PyTorch CPU) or Groq Whisper (`whisper-large-v3-turbo`, online) |
 | Summaries and analysis | Groq API (`openai/gpt-oss-120b`), JSON-mode prompts |
 | Video and audio | FFmpeg, yt-dlp |
 | Exports | fpdf2 + HarfBuzz text shaping (PDF), python-docx (DOCX) |
 | Frontend | React 19, Vite, Tailwind CSS, React Router |
 | Auth | JWT (python-jose), bcrypt password hashing |
-| Deployment | Docker, Docker Compose, nginx |
-| Testing | pytest (73 backend tests), Playwright end-to-end checks |
+| Deployment | Docker, Docker Compose, nginx; online: Vercel (frontend), Render (backend), Neon (PostgreSQL) |
+| Testing | pytest (84 backend tests), Playwright end-to-end checks |
 
 ---
 
@@ -73,6 +89,12 @@ Processing pipeline for each video:
 upload / YouTube link → extract audio (FFmpeg) → transcribe (Whisper)
    → summary + keywords + key moments (Groq) → chapters, highlights, tone → results page
 ```
+
+---
+
+## Put it online
+
+Step-by-step guide for Neon + Render + Vercel (all free): [DEPLOY.md](DEPLOY.md).
 
 ---
 
@@ -149,6 +171,8 @@ All settings live in `backend/.env` (see `backend/.env.example`):
 | `MAX_UPLOAD_SIZE_MB` | Upload size limit |
 | `SMTP_*` | Email for password-reset links (optional) |
 | `YOUTUBE_COOKIES_FILE` | Only if YouTube blocks downloads from a server |
+| `TRANSCRIBE_WITH` | `local` (Whisper on this machine) or `groq` (hosted Whisper, for small servers) |
+| `DEMO_ACCOUNTS`, `DEMO_PASSWORD`, `DEMO_ADMIN_PASSWORD` | Demo accounts for a public demo site (see DEPLOY.md) |
 
 ---
 
@@ -174,7 +198,9 @@ clipmind-ai/
 │   ├── nginx.conf
 │   └── Dockerfile
 ├── docker-compose.yml
+├── render.yaml           # Render blueprint (online backend)
 ├── DOCKER.md
+├── DEPLOY.md             # Neon + Render + Vercel guide
 └── README.md
 ```
 

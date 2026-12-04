@@ -133,6 +133,16 @@ class VideoProcessingService:
 
         # A language chosen at upload stops Whisper guessing wrong (e.g. Tamil
         # songs detected as Telugu); None lets it detect the language itself.
+        if settings.transcribe_with.strip().lower() == "groq":
+            # Hosted Whisper: for small cloud servers that can't run the model.
+            from app.services.groq_transcribe import transcribe_with_groq
+            try:
+                text, language, segments = transcribe_with_groq(audio_path, video.spoken_language)
+            finally:
+                if os.path.exists(audio_path):
+                    os.remove(audio_path)
+            return text, language, segments
+
         options = {"language": video.spoken_language} if video.spoken_language else {}
         with _whisper_lock:
             model = _get_whisper_model()
