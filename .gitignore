@@ -1,0 +1,44 @@
+# --- Secrets: never commit ---
+.env
+*.env
+!*.env.example
+!docker.env.example
+backend/.env
+youtube-cookies.txt
+cookies.txt
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Node / frontend build ---
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# --- User data created while running the app ---
+backend/uploads/
+backend/storage/
+uploads/
+storage/
+
+# --- Local leftovers ---
+_backup_*/
+backend/check_db.py
+backend/src/
+/package-lock.json
+
+# --- Logs and editor files ---
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.kiro/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,191 @@
+# ClipMind AI — Video Summarization & Key Moments Detection
+
+ClipMind AI turns long videos into quick insights. Upload a video or paste a
+YouTube link, and the platform transcribes the speech, writes short and
+detailed summaries, finds the key moments with timestamps, splits the video
+into chapters, tracks the tone over time and shows analytics, all in one place.
+
+Built for content creators, learners, educators and administrators, each with
+their own role and permissions.
+
+---
+
+## Features
+
+### Core AI pipeline
+- **Upload or YouTube import**: MP4, MOV, AVI, MKV, WEBM, with file-type and size checks, or any YouTube link (via yt-dlp).
+- **Speech-to-text**: OpenAI Whisper with timestamps. You pick the spoken language (Tamil, Hindi, English and others) or let Whisper detect it.
+- **AI summaries**: a short summary, a detailed summary and keywords (Groq LLM).
+- **Key moments**: important segments with start and end times. Click one to jump there in the player.
+- **Chapters, highlights and tone**: topic segmentation, highlight extraction and a sentiment timeline.
+- **Long videos**: long transcripts are split into parts, analysed and merged (map-reduce), with automatic retries when the AI service is rate-limited.
+- **Live progress**: processing status and progress are shown while a video is being analysed.
+- **Downloads**: transcript, summary, key moments and insights as **PDF, DOCX or TXT**, including Tamil and other non-Latin scripts.
+
+### Roles
+| Role | What they can do |
+|---|---|
+| **Content Creator** | Upload and manage videos, generate transcripts, summaries and key moments, download them, view analytics and upload history |
+| **Learner** | View videos shared with them, read summaries, search inside transcripts, jump to key moments, take quizzes |
+| **Educator** | Everything a creator can do, plus edit transcripts, share videos with learners, create quizzes from transcripts, see who viewed a video and quiz results |
+| **Administrator** | Admin console: manage users and roles, monitor platform activity, manage all content, follow AI processing jobs, view storage use, read audit logs, change platform settings |
+
+### Accounts and security
+- Registration and login with JWT; the Administrator role can't be chosen at sign-up.
+- Profile editing, password change, "log out of all devices" (token revocation) and account deletion.
+- Forgot password with emailed reset links (or printed in the backend log when no email server is set).
+- Activity history and audit logs.
+
+---
+
+## Tech stack
+
+| Part | Technology |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 |
+| Database | PostgreSQL 16 |
+| Speech-to-text | OpenAI Whisper (PyTorch, CPU) |
+| Summaries and analysis | Groq API (`openai/gpt-oss-120b`), JSON-mode prompts |
+| Video and audio | FFmpeg, yt-dlp |
+| Exports | fpdf2 + HarfBuzz text shaping (PDF), python-docx (DOCX) |
+| Frontend | React 19, Vite, Tailwind CSS, React Router |
+| Auth | JWT (python-jose), bcrypt password hashing |
+| Deployment | Docker, Docker Compose, nginx |
+| Testing | pytest (73 backend tests), Playwright end-to-end checks |
+
+---
+
+## Architecture
+
+```
+Browser ──► frontend (React app served by nginx) ──/api──► backend (FastAPI)
+                                                              │
+                         ┌────────────────────────────────────┼─────────────────┐
+                         ▼                                    ▼                 ▼
+                 PostgreSQL (users, videos,          FFmpeg + Whisper     Groq LLM
+                 transcripts, jobs, quizzes,         (audio → transcript) (summary, key moments,
+                 shares, audit logs)                                       chapters, tone, quizzes)
+```
+
+Processing pipeline for each video:
+
+```
+upload / YouTube link → extract audio (FFmpeg) → transcribe (Whisper)
+   → summary + keywords + key moments (Groq) → chapters, highlights, tone → results page
+```
+
+---
+
+## Run with Docker (recommended)
+
+Needs only **Docker Desktop**. Full guide: [DOCKER.md](DOCKER.md).
+
+1. Create `backend/.env` from the example and fill in two values:
+   ```
+   SECRET_KEY=<a long random string>
+   GROQ_API_KEY=<your Groq API key>
+   ```
+2. From the project folder:
+   ```
+   docker compose up --build
+   ```
+   The first build takes 10–20 minutes. When the log shows
+   `ClipMind: starting the API on port 8000`, open **http://localhost:8080**.
+3. Register, then make your account an administrator:
+   ```
+   docker compose exec backend python -m app.cli make-admin you@example.com
+   ```
+
+API documentation: **http://localhost:8080/docs**
+
+---
+
+## Run without Docker (development)
+
+Needs Python 3.12, Node 22, PostgreSQL and FFmpeg.
+
+**Backend**
+```
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env          # then fill in SECRET_KEY, GROQ_API_KEY, FFMPEG_PATH
+alembic upgrade head
+uvicorn app.main:app
+```
+The API runs at http://127.0.0.1:8000 (docs at `/docs`).
+
+**Frontend**
+```
+cd frontend
+npm install
+npm run dev
+```
+The app runs at http://localhost:5173.
+
+**Tests**
+```
+cd backend
+set TEST_DATABASE_URL=postgresql://clipmind:clipmind@localhost:5432/clipmind_test
+pytest
+```
+Tests use a separate database and replace the AI pipeline with a stub, so they
+need no Whisper model or Groq key.
+
+---
+
+## Configuration
+
+All settings live in `backend/.env` (see `backend/.env.example`):
+
+| Setting | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection |
+| `SECRET_KEY` | Signs login tokens. Use a long random value and keep it secret |
+| `GROQ_API_KEY`, `GROQ_MODEL` | AI summaries and analysis |
+| `WHISPER_MODEL` | `tiny` (fast) up to `medium` (more accurate, slower) |
+| `FFMPEG_PATH` | Path to ffmpeg (`ffmpeg` if it's on PATH) |
+| `MAX_UPLOAD_SIZE_MB` | Upload size limit |
+| `SMTP_*` | Email for password-reset links (optional) |
+| `YOUTUBE_COOKIES_FILE` | Only if YouTube blocks downloads from a server |
+
+---
+
+## Project structure
+
+```
+clipmind-ai/
+├── backend/
+│   ├── app/
+│   │   ├── routers/      # API endpoints (auth, videos, shares, quizzes, exports, admin…)
+│   │   ├── services/     # Whisper, Groq, long-transcript, insights, exports, mail…
+│   │   ├── models/       # SQLAlchemy tables
+│   │   ├── schemas/      # Pydantic request/response models
+│   │   └── cli.py        # make-admin / list-admins
+│   ├── alembic/          # database migrations
+│   ├── tests/            # pytest suite
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── pages/        # Dashboard, Upload, Results, Educator Hub, Quiz, Admin console…
+│   │   ├── components/
+│   │   └── api/client.js
+│   ├── nginx.conf
+│   └── Dockerfile
+├── docker-compose.yml
+├── DOCKER.md
+└── README.md
+```
+
+---
+
+## Notes
+
+- Summaries and analysis use a hosted LLM (Groq) instead of running BART/T5
+  locally. This gives better multilingual summaries (for example Tamil) and
+  needs far less memory on the server.
+- Whisper runs on the CPU, one video at a time, so several uploads wait their
+  turn instead of failing.
+- For a cloud server, use at least 4 GB of RAM, set a new `SECRET_KEY`, and set
+  `PUBLIC_URL` (see `docker.env.example`).

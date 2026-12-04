@@ -1,0 +1,62 @@
+# ClipMind AI: database + backend (API, Whisper) + frontend (nginx)
+#
+#   docker compose up --build        first run (or after code changes)
+#   docker compose up -d             start in the background
+#   docker compose logs -f backend   watch processing
+#   docker compose down              stop (data is kept in volumes)
+#
+# Open http://localhost:8080   (change with PORT in a .env file next to this one)
+
+name: clipmind
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clipmind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clipmind}
+      POSTGRES_DB: clipmind
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clipmind -d clipmind"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    # Your existing backend settings (GROQ_API_KEY, SECRET_KEY, SMTP_*, WHISPER_MODEL...).
+    env_file:
+      - path: ./backend/.env
+        required: false
+    # These replace the laptop-only values from backend/.env inside Docker.
+    environment:
+      DATABASE_URL: postgresql://clipmind:${POSTGRES_PASSWORD:-clipmind}@db:5432/clipmind
+      FFMPEG_PATH: ffmpeg
+      FRONTEND_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
+      YOUTUBE_COOKIES_FILE: ""
+    volumes:
+      - uploads:/app/uploads               # uploaded / downloaded videos
+      - audio:/app/storage                 # temporary audio while transcribing
+      - whisper-cache:/root/.cache/whisper # Whisper model, downloaded once
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:
+  audio:
+  whisper-cache:
