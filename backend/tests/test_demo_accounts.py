@@ -118,3 +118,14 @@ def test_flag_off_does_nothing(client, monkeypatch):
     db = SessionLocal()
     assert db.query(User).count() == 0
     db.close()
+
+
+def test_youtube_can_be_switched_off_for_the_server(client, creator_headers, monkeypatch):
+    info = client.get("/api/platform/info").json()
+    assert info["youtube_import_enabled"] is True and info["youtube_off_reason"] is None
+    monkeypatch.setattr(settings, "youtube_import", False)
+    info = client.get("/api/platform/info").json()
+    assert info["youtube_import_enabled"] is False and info["youtube_off_reason"] == "server"
+    r = client.post("/api/videos/youtube", headers=creator_headers,
+                    json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"})
+    assert r.status_code == 403 and "Upload the video file" in r.json()["detail"]

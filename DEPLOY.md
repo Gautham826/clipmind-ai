@@ -130,7 +130,9 @@ real activity. (Demo accounts can't delete it, so it stays.)
 - **Uploaded video files are temporary** on Render's free plan: they disappear
   when the server restarts. Transcripts, summaries, key moments and quizzes are
   stored in Neon and stay. YouTube videos keep playing through YouTube's player.
-- **YouTube links** may be blocked from cloud servers ("confirm you're not a
-  bot"). Uploading a video file always works.
+- **YouTube import is off online** (`YOUTUBE_IMPORT=false` in `render.yaml`),
+  because YouTube blocks downloads from cloud servers ("confirm you're not a
+  bot"). The upload page then shows only file upload, with a short note.
+  YouTube still works on your laptop and in Docker.
 - **Updates:** push to GitHub and both Render and Vercel redeploy automatically.
 - **Changing the Groq key:** Render → Environment → `GROQ_API_KEY` → Save.

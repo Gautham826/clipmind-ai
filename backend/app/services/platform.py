@@ -79,6 +79,11 @@ def get_platform_settings(db: Session) -> PlatformSettings:
     return row
 
 
+def youtube_import_available(row: PlatformSettings) -> bool:
+    """On only when the server allows it (YOUTUBE_IMPORT) and the admin hasn't turned it off."""
+    return bool(app_settings.youtube_import and row.youtube_import_enabled)
+
+
 def delete_video_completely(db: Session, video: Video) -> None:
     """Delete a video's shares, transcript, jobs, stored file and row. Caller commits."""
     db.query(VideoShare).filter(VideoShare.video_id == video.id).delete()

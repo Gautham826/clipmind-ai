@@ -44,6 +44,7 @@ from app.services.platform import (
     delete_video_completely,
     get_platform_settings,
     record_event,
+    youtube_import_available,
 )
 from app.services.demo import block_demo_admin_writes
 from app.services.storage import LOCAL_UPLOAD_DIR, get_storage
@@ -646,9 +647,11 @@ def update_settings(
 def platform_info(db: Session = Depends(get_db)):
     """Public: lets the sign-up and upload screens reflect the admin's switches."""
     row = get_platform_settings(db)
+    youtube_on = youtube_import_available(row)
     return PublicPlatformInfo(
         allow_registration=row.allow_registration,
-        youtube_import_enabled=row.youtube_import_enabled,
+        youtube_import_enabled=youtube_on,
+        youtube_off_reason=None if youtube_on else ("server" if not app_settings.youtube_import else "admin"),
         max_upload_size_mb=row.max_upload_size_mb,
         announcement=row.announcement,
     )

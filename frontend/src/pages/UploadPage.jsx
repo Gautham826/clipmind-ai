@@ -7,6 +7,7 @@ import {
   importYoutubeVideo,
   getVideoJob,
   getVideo,
+  getPlatformInfo,
 } from "../api/client";
 import Layout from "../components/Layout";
 import { LANGUAGES } from "../utils/languages";
@@ -63,6 +64,23 @@ function LanguageSelect({ id, value, onChange }) {
 
 export default function UploadPage() {
   const [mode, setMode] = useState("file"); // "file" | "youtube"
+  // YouTube can be switched off (by the admin, or on cloud servers where
+  // YouTube blocks downloads). Assume it's on until the server says otherwise.
+  const [youtube, setYoutube] = useState({ on: true, reason: null });
+  useEffect(() => {
+    let alive = true;
+    getPlatformInfo()
+      .then((info) => {
+        if (alive && info && info.youtube_import_enabled === false) {
+          setYoutube({ on: false, reason: info.youtube_off_reason });
+          setMode("file");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   // Remember the last language picked, since most people upload in one language.
   const [language, setLanguageState] = useState(() => {
     try {
@@ -188,7 +206,7 @@ export default function UploadPage() {
         if (job.status === "FAILED") {
           // The server records why the import failed (private video, too
           // large, ...) on a FAILED job — show that reason right away.
-          setError(job.error_message || "YouTube download failed. Please check the URL and try again.");
+          setError(job.error_message || "YouTube download failed. Check the link, or upload the video file instead (YouTube sometimes blocks downloads from servers).");
           listVideos().then(setQueue).catch(() => {});
           return;
         }
@@ -200,7 +218,7 @@ export default function UploadPage() {
             const video = await getVideo(videoId);
             if (video.status === "failed") {
               clearInterval(pollRef.current);
-              setError("YouTube download failed. Please check the URL and try again.");
+              setError("YouTube download failed. Check the link, or upload the video file instead (YouTube sometimes blocks downloads from servers).");
             }
           } catch {
             // transient error, keep polling
@@ -254,44 +272,56 @@ export default function UploadPage() {
         <div>
           <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">Upload Video</h1>
           <p className="font-body-md text-body-md text-on-surface-variant mt-space-xs">
-            Add a video file or a YouTube link. ClipMind transcribes it, writes a summary and finds the key moments.
+            {youtube.on
+              ? "Add a video file or a YouTube link. ClipMind transcribes it, writes a summary and finds the key moments."
+              : "Add a video file. ClipMind transcribes it, writes a summary and finds the key moments."}
           </p>
+          {!youtube.on && (
+            <p className="mt-space-sm inline-flex items-start gap-1.5 rounded-lg bg-surface-container-low px-space-sm py-1.5 font-body-sm text-body-sm text-on-surface-variant">
+              <span className="material-symbols-outlined text-[18px] text-tertiary shrink-0">info</span>
+              {youtube.reason === "server"
+                ? "YouTube links work in the local version of ClipMind. On this online demo YouTube blocks downloads, so upload a video file instead."
+                : "YouTube import is turned off by the administrator. Upload a video file instead."}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
           <div className="lg:col-span-7 flex flex-col gap-space-md min-w-0">
             {!status ? (
               <>
-                <div className="flex gap-space-xs p-1 rounded-full bg-surface-container-low w-full sm:w-fit" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === "file"}
-                    onClick={() => {
-                      setMode("file");
-                      setError("");
-                    }}
-                    className={`${TAB_BASE} ${mode === "file" ? TAB_ON : TAB_OFF}`}
-                  >
-                    <span className="material-symbols-outlined text-[18px]">upload_file</span>
-                    Upload File
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === "youtube"}
-                    onClick={() => {
-                      setMode("youtube");
-                      setError("");
-                    }}
-                    className={`${TAB_BASE} ${mode === "youtube" ? TAB_ON : TAB_OFF}`}
-                  >
-                    <span className="material-symbols-outlined text-[18px]">smart_display</span>
-                    YouTube Link
-                  </button>
-                </div>
+                {youtube.on && (
+                  <div className="flex gap-space-xs p-1 rounded-full bg-surface-container-low w-full sm:w-fit" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === "file"}
+                      onClick={() => {
+                        setMode("file");
+                        setError("");
+                      }}
+                      className={`${TAB_BASE} ${mode === "file" ? TAB_ON : TAB_OFF}`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                      Upload File
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === "youtube"}
+                      onClick={() => {
+                        setMode("youtube");
+                        setError("");
+                      }}
+                      className={`${TAB_BASE} ${mode === "youtube" ? TAB_ON : TAB_OFF}`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">smart_display</span>
+                      YouTube Link
+                    </button>
+                  </div>
+                )}
 
-                {mode === "file" ? (
+                {mode === "file" || !youtube.on ? (
                   <form onSubmit={handleSubmit} className="flex flex-col gap-space-md">
                     <div
                       onDragOver={(e) => {

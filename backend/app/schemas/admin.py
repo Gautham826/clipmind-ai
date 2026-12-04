@@ -120,6 +120,8 @@ class PublicPlatformInfo(BaseModel):
     """What any visitor/user may know about the platform's switches."""
     allow_registration: bool
     youtube_import_enabled: bool
+    # Why YouTube import is off, for the upload screen ("server" or "admin").
+    youtube_off_reason: Optional[str] = None
     max_upload_size_mb: int
     announcement: Optional[str] = None
 

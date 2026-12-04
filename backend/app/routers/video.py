@@ -33,7 +33,7 @@ from app.services.video_processing_service import VideoProcessingService
 from app.services.youtube_service import download_youtube_video, YouTubeDownloadError
 from app.schemas.youtube import YouTubeImportRequest, YouTubeImportResponse
 from app.core.database import SessionLocal
-from app.services.platform import delete_video_completely, get_platform_settings, record_event
+from app.services.platform import delete_video_completely, get_platform_settings, record_event, youtube_import_available
 from app.services.languages import normalize_language
 from app.services.sharing import get_viewable_video, mark_viewed
 
@@ -377,7 +377,12 @@ def import_youtube_video(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if not get_platform_settings(db).youtube_import_enabled:
+    if not settings.youtube_import:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="YouTube import isn't available on this server. Upload the video file instead.",
+        )
+    if not youtube_import_available(get_platform_settings(db)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="YouTube import is turned off by the administrator")
     video_id = uuid.uuid4()
     video = Video(

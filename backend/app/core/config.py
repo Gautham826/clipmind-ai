@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # or "groq" (Groq's hosted Whisper, using GROQ_API_KEY). Use "groq" on small
     # cloud servers such as Render's free plan, which can't fit Whisper in memory.
     transcribe_with: str = "local"
+    # YOUTUBE_IMPORT=false hides YouTube import everywhere. Use it on cloud
+    # servers, where YouTube usually blocks downloads ("confirm you're not a bot").
+    youtube_import: bool = True
     groq_whisper_model: str = "whisper-large-v3-turbo"
 
     # Optional Netscape-format cookies file for yt-dlp. YouTube often shows a
