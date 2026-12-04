@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 const FEATURES = [
@@ -23,7 +24,34 @@ const AUDIENCES = [
 
 const GRADIENT = "bg-gradient-to-r from-primary-container via-tertiary-container to-tertiary-container";
 
+// Fades sections and cards up as they scroll into view (see .reveal in index.css).
+function useScrollReveal() {
+  useEffect(() => {
+    const items = document.querySelectorAll(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      items.forEach((el) => el.classList.add("is-visible"));
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" }
+    );
+    items.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+}
+
+const delay = (i, step = 0.1) => ({ "--reveal-delay": `${i * step}s` });
+
 export default function LandingPage() {
+  useScrollReveal();
   return (
     <div className="bg-background bg-grid text-on-surface font-body-md antialiased relative overflow-x-hidden">
       <div className="light-leak-primary top-[-200px] left-[-200px]" />
@@ -57,14 +85,14 @@ export default function LandingPage() {
       <main className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-space-xl pb-space-xl flex flex-col gap-space-xl relative z-10">
         {/* Hero */}
         <section className="flex flex-col lg:flex-row items-center gap-space-xl justify-between">
-          <div className="flex-1 flex flex-col gap-space-md max-w-2xl">
+          <div className="auth-stagger flex-1 flex flex-col gap-space-md max-w-2xl">
             <div className="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-primary-fixed w-fit">
               <span className="material-symbols-outlined text-primary text-[16px]">auto_awesome</span>
               <span className="font-label-code text-label-code text-on-primary-fixed">AI video summarization</span>
             </div>
             <h1 className="font-headline-lg text-4xl md:text-6xl leading-tight font-bold text-on-surface tracking-tight">
               Understand any video in{" "}
-              <span className="bg-gradient-to-r from-primary-container via-tertiary-container to-tertiary-container bg-clip-text text-transparent">minutes</span>, not hours.
+              <span className="land-gradient-text bg-gradient-to-r from-primary-container via-tertiary-container to-primary bg-clip-text text-transparent">minutes</span>, not hours.
             </h1>
             <p className="font-body-md text-body-md text-on-surface-variant max-w-xl">
               ClipMind transcribes your videos, writes a summary and pinpoints the key moments, so you can jump straight to what matters.
@@ -83,31 +111,31 @@ export default function LandingPage() {
 
           {/* Product preview (illustrative) */}
           <div className="flex-1 w-full max-w-xl">
-            <div className="relative bg-surface-container-lowest rounded-xl shadow-lg overflow-hidden">
+            <div className="land-preview relative bg-surface-container-lowest rounded-xl shadow-lg overflow-hidden">
               <div className={`h-1 ${GRADIENT}`} />
               <div className="aspect-video bg-gradient-to-br from-primary-container/80 via-tertiary-container/70 to-tertiary-container/80 flex items-center justify-center relative">
-                <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+                <div className="land-play w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
                   <span className="material-symbols-outlined text-primary text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
                 </div>
               </div>
               <div className="p-space-md flex flex-col gap-space-sm">
                 <div className="relative h-2 rounded-full bg-surface-container-high">
-                  <div className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary-fixed" />
-                  {[12, 38, 64, 86].map((pos) => (
-                    <span key={pos} className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-primary-container ring-2 ring-surface-container-lowest" style={{ left: `${pos}%` }} />
+                  <div className="land-progress absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary-fixed" />
+                  {[12, 38, 64, 86].map((pos, i) => (
+                    <span key={pos} className="land-dot absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-primary-container ring-2 ring-surface-container-lowest" style={{ left: `${pos}%`, animationDelay: `${1 + i * 0.25}s` }} />
                   ))}
                 </div>
                 <div className="flex items-center gap-space-xs flex-wrap">
-                  <span className="px-space-sm py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-code text-label-code flex items-center gap-0.5">
+                  <span className="land-chip px-space-sm py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-code text-label-code flex items-center gap-0.5" style={{ animationDelay: "2s" }}>
                     <span className="material-symbols-outlined text-[14px]">flag</span> 4 key moments
                   </span>
-                  <span className="px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-code text-label-code">#topic</span>
-                  <span className="px-space-sm py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-code text-label-code">#keyword</span>
+                  <span className="land-chip px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-code text-label-code" style={{ animationDelay: "2.15s" }}>#topic</span>
+                  <span className="land-chip px-space-sm py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-code text-label-code" style={{ animationDelay: "2.3s" }}>#keyword</span>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <div className="h-2.5 rounded bg-surface-container-high w-full" />
-                  <div className="h-2.5 rounded bg-surface-container-high w-11/12" />
-                  <div className="h-2.5 rounded bg-surface-container-high w-3/5" />
+                  <div className="land-line h-2.5 rounded bg-surface-container-high w-full" style={{ animationDelay: "2.5s" }} />
+                  <div className="land-line h-2.5 rounded bg-surface-container-high w-11/12" style={{ animationDelay: "2.7s" }} />
+                  <div className="land-line h-2.5 rounded bg-surface-container-high w-3/5" style={{ animationDelay: "2.9s" }} />
                 </div>
               </div>
             </div>
@@ -117,18 +145,20 @@ export default function LandingPage() {
 
         {/* Features */}
         <section id="features" className="flex flex-col gap-space-lg scroll-mt-28">
-          <div className="text-center flex flex-col items-center gap-space-xs">
+          <div className="reveal text-center flex flex-col items-center gap-space-xs">
             <h2 className="font-headline-lg text-headline-lg text-on-surface">Everything you need to digest a video</h2>
             <p className="text-on-surface-variant max-w-2xl">From raw footage to searchable knowledge, without watching it all.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-                <div className={`w-12 h-12 rounded-xl ${f.bg} ${f.fg} flex items-center justify-center`}>
-                  <span className="material-symbols-outlined">{f.icon}</span>
+            {FEATURES.map((f, i) => (
+              <div key={f.title} style={delay(i % 3)} className="reveal">
+                <div className="h-full bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+                  <div className={`w-12 h-12 rounded-xl ${f.bg} ${f.fg} flex items-center justify-center`}>
+                    <span className="material-symbols-outlined">{f.icon}</span>
+                  </div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface mt-space-xs">{f.title}</h3>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">{f.desc}</p>
                 </div>
-                <h3 className="font-headline-sm text-headline-sm text-on-surface mt-space-xs">{f.title}</h3>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">{f.desc}</p>
               </div>
             ))}
           </div>
@@ -136,10 +166,10 @@ export default function LandingPage() {
 
         {/* How it works */}
         <section id="how-it-works" className="flex flex-col gap-space-lg scroll-mt-28">
-          <h2 className="font-headline-lg text-headline-lg text-on-surface text-center">From upload to insight in 3 steps</h2>
+          <h2 className="reveal font-headline-lg text-headline-lg text-on-surface text-center">From upload to insight in 3 steps</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
-            {STEPS.map((s) => (
-              <div key={s.n} className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-xs">
+            {STEPS.map((s, i) => (
+              <div key={s.n} style={delay(i, 0.15)} className="reveal bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-xs">
                 <span className={`font-headline-lg text-headline-lg font-bold ${s.color}`}>{s.n}</span>
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.t}</h3>
                 <p className="font-body-sm text-body-sm text-on-surface-variant">{s.d}</p>
@@ -150,10 +180,10 @@ export default function LandingPage() {
 
         {/* Audience */}
         <section id="audience" className="flex flex-col gap-space-lg scroll-mt-28">
-          <h2 className="font-headline-lg text-headline-lg text-on-surface text-center">Built for how you use video</h2>
+          <h2 className="reveal font-headline-lg text-headline-lg text-on-surface text-center">Built for how you use video</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
-            {AUDIENCES.map((a) => (
-              <div key={a.title} className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm items-start">
+            {AUDIENCES.map((a, i) => (
+              <div key={a.title} style={delay(i, 0.15)} className="reveal bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm items-start">
                 <span className={`px-space-sm py-1 rounded-full font-label-code text-label-code flex items-center gap-1 ${a.tag}`}>
                   <span className="material-symbols-outlined text-[16px]">{a.icon}</span>
                   {a.title}
@@ -166,7 +196,7 @@ export default function LandingPage() {
 
         {/* CTA */}
         <section>
-          <div className="relative bg-surface-container-lowest rounded-xl shadow-md p-space-xl flex flex-col items-center text-center gap-space-sm overflow-hidden">
+          <div className="reveal relative bg-surface-container-lowest rounded-xl shadow-md p-space-xl flex flex-col items-center text-center gap-space-sm overflow-hidden">
             <div className={`absolute top-0 left-0 right-0 h-1 ${GRADIENT}`} />
             <h2 className="font-headline-lg text-headline-lg text-on-surface">Ready to try it on your own video?</h2>
             <p className="text-on-surface-variant max-w-lg">Create an account and get your first summary and key moments in a few minutes.</p>
