@@ -10,19 +10,29 @@ their own role and permissions.
 
 ## Live demo
 
-**https://YOUR-APP.vercel.app** <!-- replace with your Vercel address -->
+### 👉 [clipmind-ai-delta.vercel.app](https://clipmind-ai-delta.vercel.app)
 
-On the login page, click a role under **Or try a demo account**, or sign in with:
+No sign-up needed. On the login page, click a role under **Or try a demo
+account**, or type one of these:
 
-| Role | Email | Password |
-|---|---|---|
-| Content Creator | `creator@clipmind.demo` | `ClipMind@Demo1` |
-| Educator | `educator@clipmind.demo` | `ClipMind@Demo1` |
-| Learner | `learner@clipmind.demo` | `ClipMind@Demo1` |
+| Role | Email | Password | Try this |
+|---|---|---|---|
+| 🎬 **Content Creator** | `creator@clipmind.demo` | `ClipMind@Demo1` | Upload a short video or paste a YouTube link, then open the summary, key moments, chapters and tone, and download a PDF |
+| 🎓 **Educator** | `educator@clipmind.demo` | `ClipMind@Demo1` | Open a video, click **Make a quiz**, publish it, and **Share** the video with `learner@clipmind.demo` |
+| 📖 **Learner** | `learner@clipmind.demo` | `ClipMind@Demo1` | Open **Shared with me**, jump to key moments, search the transcript and **Take quiz** to see your score |
+| 🛡️ **Administrator** | `admin@clipmind.demo` | `ClipMind@Demo1` | Explore the admin console: platform overview, users and roles, all content, AI jobs and audit logs (**view-only**) |
 
-The demo runs on free plans (Vercel, Render, Neon): the first visit can take up
-to a minute while the server wakes up. Demo accounts are reset automatically and
-can't change their password or be deleted.
+**About the demo**
+- It runs on free plans (Vercel, Render, Neon), so **the first visit can take
+  up to a minute** while the server wakes up. The page shows *"Waking up the
+  server…"* meanwhile.
+- Demo accounts are shared by everyone and reset automatically. They can't change
+  their password or email, and can't delete videos, quizzes or accounts.
+- The **demo admin is view-only**: every admin page opens, but changes are turned
+  off. To try every feature without limits, create your own account with
+  **Create one** on the login page.
+- Use short videos (1–5 minutes) for a quick result. Uploading a video file
+  always works; YouTube links may be blocked from cloud servers.
 
 ---
 
@@ -172,7 +182,8 @@ All settings live in `backend/.env` (see `backend/.env.example`):
 | `SMTP_*` | Email for password-reset links (optional) |
 | `YOUTUBE_COOKIES_FILE` | Only if YouTube blocks downloads from a server |
 | `TRANSCRIBE_WITH` | `local` (Whisper on this machine) or `groq` (hosted Whisper, for small servers) |
-| `DEMO_ACCOUNTS`, `DEMO_PASSWORD`, `DEMO_ADMIN_PASSWORD` | Demo accounts for a public demo site (see DEPLOY.md) |
+| `DEMO_ACCOUNTS`, `DEMO_PASSWORD` | Demo accounts (one per role) for a public demo site, see DEPLOY.md |
+| `ADMIN_EMAILS` | Your own registered account(s) that should be full administrators |
 
 ---
 

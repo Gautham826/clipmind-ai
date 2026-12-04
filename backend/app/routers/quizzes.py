@@ -41,6 +41,7 @@ from app.schemas.quiz import (
     QuizUpdate,
     StudentResult,
 )
+from app.services.demo import block_if_demo
 from app.services import quiz_generator
 from app.services.groq_client import ask_groq_json
 from app.services.platform import record_event
@@ -163,6 +164,7 @@ def publish_quiz(video_id: uuid.UUID, payload: QuizPublish, request: Request, db
 
 @router.delete("/videos/{video_id}/quiz", status_code=status.HTTP_204_NO_CONTENT)
 def delete_quiz(video_id: uuid.UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    block_if_demo(current_user, "delete quizzes")
     video = _owned_video(db, video_id, current_user)
     quiz = _quiz_for(db, video.id)
     if quiz is not None:

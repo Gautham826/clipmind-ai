@@ -73,12 +73,13 @@ function LoginAside() {
 }
 
 // Public demo site only: VITE_DEMO_PASSWORD (set in Vercel) shows one-click
-// demo sign-ins. The admin demo account is never listed here.
+// demo sign-ins, one per role. The demo admin is view-only on the server.
 const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || "";
 const DEMO_ACCOUNTS = [
   { email: "creator@clipmind.demo", label: "Creator", icon: "movie_edit" },
   { email: "educator@clipmind.demo", label: "Educator", icon: "school" },
   { email: "learner@clipmind.demo", label: "Learner", icon: "menu_book" },
+  { email: "admin@clipmind.demo", label: "Admin", icon: "admin_panel_settings" },
 ];
 
 export default function LoginPage() {
@@ -197,7 +198,7 @@ export default function LoginPage() {
       {DEMO_PASSWORD && (
         <div className="mt-space-md">
           <p className="font-body-sm text-body-sm text-on-surface-variant text-center mb-2">Or try a demo account</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {DEMO_ACCOUNTS.map((d) => (
               <button
                 key={d.email}

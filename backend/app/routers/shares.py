@@ -24,6 +24,7 @@ from app.schemas.share import (
     SharedVideoOut,
     ShareRecipientOut,
 )
+from app.services.demo import block_if_demo
 from app.services.platform import record_event
 
 router = APIRouter(prefix="/api", tags=["sharing"])
@@ -77,6 +78,7 @@ def share_video(
     current_user: User = Depends(get_current_user),
 ):
     video = _own_video(db, video_id, current_user)
+    block_if_demo(current_user, "remove shares")
 
     users = db.query(User).filter(func.lower(User.email).in_(payload.emails)).all()
     by_email = {u.email.lower(): u for u in users}
@@ -194,6 +196,7 @@ def remove_from_my_list(
     current_user: User = Depends(get_current_user),
 ):
     """Recipient hides a shared video from their list (the owner's video is untouched)."""
+    block_if_demo(current_user, "remove shared videos")
     share = db.query(VideoShare).filter(VideoShare.id == share_id, VideoShare.recipient_id == current_user.id).first()
     if share is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share not found")

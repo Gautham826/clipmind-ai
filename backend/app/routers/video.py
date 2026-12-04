@@ -27,6 +27,7 @@ from app.models.transcript import Transcript
 from app.schemas.video import VideoOut
 from app.schemas.processing import UploadResponse, ProcessingJobOut
 from app.schemas.transcript import TranscriptOut, TranscriptUpdate
+from app.services.demo import block_if_demo
 from app.services.storage import get_storage
 from app.services.video_processing_service import VideoProcessingService
 from app.services.youtube_service import download_youtube_video, YouTubeDownloadError
@@ -432,6 +433,7 @@ def delete_my_video(
     current_user: User = Depends(get_current_user),
 ):
     """Owner deletes one of their videos, with its transcript, jobs and stored file."""
+    block_if_demo(current_user, "delete videos")
     video = db.query(Video).filter(Video.id == video_id).first()
     if video is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found")

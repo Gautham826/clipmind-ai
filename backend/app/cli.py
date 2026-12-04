@@ -3,7 +3,7 @@ Command-line helpers, run from the backend folder:
 
     python -m app.cli make-admin you@example.com
     python -m app.cli list-admins
-    python -m app.cli seed-demo          (creates/resets the demo accounts)
+    python -m app.cli seed-demo          (demo accounts + ADMIN_EMAILS)
 
 Sign-up can't create administrators (by design), so this is how the first
 admin is made: register a normal account in the app, then promote it here.
@@ -53,23 +53,23 @@ def list_admins() -> int:
 
 
 def seed_demo(only_if_enabled: bool = False) -> int:
+    """Demo accounts (if DEMO_ACCOUNTS=true) and ADMIN_EMAILS promotion."""
     from app.core.config import settings
-    from app.services.demo import seed_demo_accounts
+    from app.services.demo import promote_admin_emails, seed_demo_accounts
 
-    if only_if_enabled and not settings.demo_accounts:
-        return 0
     db = SessionLocal()
     try:
-        results = seed_demo_accounts(db)
-    except ValueError as exc:
-        print(f"ClipMind: demo accounts not created: {exc}")
-        return 1
+        if settings.demo_accounts or not only_if_enabled:
+            try:
+                for email, outcome in seed_demo_accounts(db):
+                    print(f"ClipMind: demo account {email}: {outcome}")
+            except ValueError as exc:
+                print(f"ClipMind: demo accounts not created: {exc}")
+                return 1
+        for email, outcome in promote_admin_emails(db):
+            print(f"ClipMind: admin email {email}: {outcome}")
     finally:
         db.close()
-    for email, outcome in results:
-        print(f"ClipMind: demo account {email}: {outcome}")
-    if not settings.demo_admin_password.strip():
-        print("ClipMind: no demo admin (set DEMO_ADMIN_PASSWORD to create admin@clipmind.demo)")
     return 0
 
 

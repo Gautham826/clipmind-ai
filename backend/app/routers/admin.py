@@ -45,9 +45,11 @@ from app.services.platform import (
     get_platform_settings,
     record_event,
 )
+from app.services.demo import block_demo_admin_writes
 from app.services.storage import LOCAL_UPLOAD_DIR, get_storage
 
-router = APIRouter(prefix="/api/admin", tags=["admin"])
+# The demo admin (public demo site) can open every admin page but not change anything.
+router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(block_demo_admin_writes)])
 public_router = APIRouter(prefix="/api/platform", tags=["platform"])
 
 require_admin = require_roles(UserRole.ADMINISTRATOR)

@@ -105,6 +105,15 @@ export default function AdminLayout({ active, children }) {
               <span className="text-on-surface truncate">{current?.label}</span>
             </nav>
             <div className="flex items-center gap-space-xs">
+              {user?.email?.endsWith("@clipmind.demo") && (
+                <span
+                  title="Demo admin: you can look at everything, but changes are turned off."
+                  className="inline-flex items-center gap-1 px-space-sm py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-code text-label-code"
+                >
+                  <span className="material-symbols-outlined text-[14px]">visibility</span>
+                  View-only demo
+                </span>
+              )}
               <span className="hidden sm:inline-flex items-center gap-1 px-space-sm py-1 rounded-full bg-error-container text-on-error-container font-label-code text-label-code">
                 <span className="material-symbols-outlined text-[14px]">shield</span>
                 Administrator

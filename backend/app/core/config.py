@@ -71,12 +71,18 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
 
     # Demo accounts for a public demo site. When DEMO_ACCOUNTS=true the server
-    # creates (or resets) one account per role at start-up. Demo accounts
-    # can't change their password or email, or delete themselves.
+    # creates (or resets) one account per role at start-up, all with
+    # DEMO_PASSWORD. They can't change their password/email or delete things,
+    # and the demo admin is view-only.
     demo_accounts: bool = False
     demo_password: str = "ClipMind@Demo1"
-    # The demo admin is only created when this is set. Keep it private.
-    demo_admin_password: str = ""
+    # Real admins: registered accounts listed here (comma-separated) get the
+    # Administrator role at start-up. Use your own account, not a demo one.
+    admin_emails: str = ""
+
+    @property
+    def admin_email_list(self) -> list[str]:
+        return [e.strip().lower() for e in self.admin_emails.split(",") if e.strip()]
 
     @property
     def frontend_origins(self) -> list[str]:

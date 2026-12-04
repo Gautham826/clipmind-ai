@@ -13,7 +13,7 @@ from tests.conftest import login
 def demo_on(monkeypatch):
     monkeypatch.setattr(settings, "demo_accounts", True)
     monkeypatch.setattr(settings, "demo_password", "ClipMind@Demo1")
-    monkeypatch.setattr(settings, "demo_admin_password", "")
+    monkeypatch.setattr(settings, "admin_emails", "")
 
 
 def _seed():
@@ -28,29 +28,43 @@ def _headers(client, email):
     return login(client, email, "ClipMind@Demo1")
 
 
-def test_seed_creates_one_account_per_role_without_admin(client, demo_on):
+def test_seed_creates_one_account_per_role(client, demo_on):
     assert _seed() == {"creator@clipmind.demo": "created", "educator@clipmind.demo": "created",
-                       "learner@clipmind.demo": "created"}
+                       "learner@clipmind.demo": "created", "admin@clipmind.demo": "created"}
     db = SessionLocal()
     roles = {u.email: u.role for u in db.query(User).all()}
     db.close()
     assert roles == {"creator@clipmind.demo": UserRole.CONTENT_CREATOR, "educator@clipmind.demo": UserRole.EDUCATOR,
-                     "learner@clipmind.demo": UserRole.LEARNER}
+                     "learner@clipmind.demo": UserRole.LEARNER, "admin@clipmind.demo": UserRole.ADMINISTRATOR}
     for email in roles:
         assert login(client, email, "ClipMind@Demo1")
 
 
-def test_admin_only_with_its_own_strong_password(client, demo_on, monkeypatch):
-    monkeypatch.setattr(settings, "demo_admin_password", "short")
-    with pytest.raises(ValueError):
-        _seed()
-    monkeypatch.setattr(settings, "demo_admin_password", "ClipMind@Demo1")  # same as public one
-    with pytest.raises(ValueError):
-        _seed()
-    monkeypatch.setattr(settings, "demo_admin_password", "Private-Admin-2026!")
-    assert _seed()["admin@clipmind.demo"] == "created"
-    h = login(client, "admin@clipmind.demo", "Private-Admin-2026!")
-    assert client.get("/api/admin/overview", headers=h).status_code == 200
+def test_demo_admin_can_view_but_not_change(client, demo_on):
+    _seed()
+    h = login(client, "admin@clipmind.demo", "ClipMind@Demo1")
+    for path in ("/api/admin/overview", "/api/admin/users", "/api/admin/jobs", "/api/admin/settings"):
+        assert client.get(path, headers=h).status_code == 200, path
+    users = client.get("/api/admin/users", headers=h).json()
+    items = users["items"] if isinstance(users, dict) else users
+    learner = next(u for u in items if u["email"] == "learner@clipmind.demo")
+    r = client.patch(f"/api/admin/users/{learner['id']}", headers=h, json={"role": "administrator"})
+    assert r.status_code == 403 and "view-only" in r.json()["detail"]
+    assert client.delete(f"/api/admin/users/{learner['id']}", headers=h).status_code == 403
+    assert client.put("/api/admin/settings", headers=h, json={"announcement": "hacked"}).status_code == 403
+
+
+def test_admin_emails_promotes_owner(client, demo_on, monkeypatch):
+    client.post("/api/auth/register", json={"email": "owner@example.com", "password": "Owner-pass-123",
+                                            "full_name": "Owner", "role": "content_creator"})
+    monkeypatch.setattr(settings, "admin_emails", "Owner@Example.com, nobody@example.com, creator@clipmind.demo")
+    assert seed_demo(only_if_enabled=True) == 0
+    db = SessionLocal()
+    assert db.query(User).filter(User.email == "owner@example.com").first().role == UserRole.ADMINISTRATOR
+    assert db.query(User).filter(User.email == "creator@clipmind.demo").first().role == UserRole.CONTENT_CREATOR
+    db.close()
+    h = login(client, "owner@example.com", "Owner-pass-123")
+    assert client.put("/api/admin/settings", headers=h, json={"announcement": "Hello"}).status_code == 200
 
 
 def test_seed_again_repairs_changed_accounts(client, demo_on):
@@ -78,6 +92,9 @@ def test_demo_accounts_cannot_be_changed_or_deleted(client, demo_on):
     assert client.post("/api/users/me/logout-all", headers=h).status_code == 403
     r = client.request("DELETE", "/api/users/me", headers=h, json={"current_password": "ClipMind@Demo1"})
     assert r.status_code == 403
+    vid = client.post("/api/videos/youtube", headers=h, json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"})
+    assert vid.status_code == 201
+    assert client.delete(f"/api/videos/{vid.json()['videoId']}", headers=h).status_code == 403
     # still works for the next visitor
     assert login(client, "creator@clipmind.demo", "ClipMind@Demo1")
     # but demo accounts can still use the app

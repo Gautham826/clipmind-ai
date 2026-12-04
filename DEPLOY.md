@@ -43,7 +43,6 @@ The tables are created automatically the first time the backend starts.
    | `DATABASE_URL` | the Neon connection string from step 1 |
    | `GROQ_API_KEY` | your Groq key (`gsk_...`) |
    | `FRONTEND_ORIGIN` | `http://localhost:5173` for now (you change it in step 4) |
-   | `DEMO_ADMIN_PASSWORD` | a long private password (12+ characters), or leave empty for no demo admin |
 
 4. Click **Apply** (or **Deploy Blueprint**). The first build takes about 5 minutes.
 5. When it says **Live**, copy the address at the top, e.g.
@@ -88,18 +87,39 @@ free Render server wakes up; the page says *"Waking up the server…"*.
 Click **Educator** under *Or try a demo account*, upload a short video, and
 check that the summary, key moments and quiz work.
 
-Demo accounts (public, safe to put in the README):
+Demo accounts (public, safe to put in the README), all with password `ClipMind@Demo1`:
 
-| Role | Email | Password |
-|---|---|---|
-| Content Creator | `creator@clipmind.demo` | `ClipMind@Demo1` |
-| Educator | `educator@clipmind.demo` | `ClipMind@Demo1` |
-| Learner | `learner@clipmind.demo` | `ClipMind@Demo1` |
-| Administrator | `admin@clipmind.demo` | **private**: the `DEMO_ADMIN_PASSWORD` you set on Render. Never put it on GitHub. |
+| Role | Email |
+|---|---|
+| Content Creator | `creator@clipmind.demo` |
+| Educator | `educator@clipmind.demo` |
+| Learner | `learner@clipmind.demo` |
+| Administrator (view-only) | `admin@clipmind.demo` |
 
-Demo accounts can't change their password or email, sign everyone out or delete
-themselves, and they're reset every time the server starts, so the next visitor
-can always log in.
+Demo accounts can't change their password or email, sign everyone out, or
+delete accounts, videos, quizzes or shares, and they're reset every time the
+server starts, so the next visitor can always log in. The demo admin can open
+every admin page but can't change anything.
+
+## 6. Your own full admin account (optional)
+
+1. On your website, click **Create one** and register with your own email.
+2. Render → `clipmind-api` → **Environment** → **Add Environment Variable**:
+   key `ADMIN_EMAILS`, value your email (several: separate with commas).
+3. **Save Changes**. After the restart (about a minute) sign out and in again:
+   your account now opens the full admin console.
+
+## 7. Make the demo look good (recommended)
+
+Visitors see what's already in the demo accounts, so add one good example:
+
+1. Sign in as **Educator** and upload a clean 2–3 minute video (a short talk or
+   tutorial).
+2. When it's **Completed**, click **Make a quiz** → **Publish**.
+3. Click **Share** and share it with `learner@clipmind.demo`.
+
+Now the Learner demo has a video and a quiz waiting, and the Admin demo shows
+real activity. (Demo accounts can't delete it, so it stays.)
 
 ---
 

@@ -1,6 +1,8 @@
 # Render Blueprint for the ClipMind AI backend (free plan).
 # Render dashboard: New > Blueprint > pick this repository. Render reads this
 # file, then asks for the values marked "sync: false".
+# Optional, added later in Environment: ADMIN_EMAILS=<your own account's email>
+# to make your own registered account a full administrator.
 services:
   - type: web
     name: clipmind-api
@@ -15,8 +17,6 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: FRONTEND_ORIGIN       # your Vercel address, e.g. https://clipmind-ai.vercel.app
-        sync: false
-      - key: DEMO_ADMIN_PASSWORD   # private; leave empty for no demo admin
         sync: false
       - key: SECRET_KEY
         generateValue: true
