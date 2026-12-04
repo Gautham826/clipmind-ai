@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.deps import get_current_user
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, password_needs_rehash, verify_password
 from app.models.user import User, UserRole
 
 DEMO_DOMAIN = "clipmind.demo"
@@ -58,6 +58,9 @@ def _upsert(db: Session, email: str, name: str, role: UserRole, password: str) -
     if not verify_password(password, user.hashed_password):
         user.hashed_password = hash_password(password)
         user.token_version = (user.token_version or 0) + 1
+        changed = True
+    elif password_needs_rehash(user.hashed_password):
+        user.hashed_password = hash_password(password)  # same password, faster hash
         changed = True
     for field, value in (("full_name", name), ("role", role), ("is_active", True)):
         if getattr(user, field) != value:

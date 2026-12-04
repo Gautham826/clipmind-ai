@@ -14,8 +14,9 @@ if [ -z "$ok" ]; then
   exit 1
 fi
 
-# Optional demo accounts for a public demo site (DEMO_ACCOUNTS=true).
-python -m app.cli seed-demo --if-enabled || echo "ClipMind: demo accounts skipped (see the message above)."
+# Demo accounts (DEMO_ACCOUNTS=true) and ADMIN_EMAILS. Runs in the background so
+# the API starts answering straight away (a sleeping free server wakes faster).
+(python -m app.cli seed-demo --if-enabled || echo "ClipMind: demo accounts skipped (see the message above).") &
 
 # Cloud hosts such as Render choose the port through $PORT; Docker Compose uses 8000.
 PORT="${PORT:-8000}"

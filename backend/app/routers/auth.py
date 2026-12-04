@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import create_access_token, hash_password, password_needs_rehash, verify_password
 from app.models.user import User
 from app.schemas.user import (
     ForgotPasswordRequest,
@@ -58,7 +58,10 @@ def login(payload: UserLogin, request: Request, db: Session = Depends(get_db)):
     if not user.is_active:
         record_event(db, "auth.login_blocked", user, details={"reason": "account deactivated"}, request=request)
         raise HTTPException(status_code=403, detail="This account has been deactivated")
+    if password_needs_rehash(user.hashed_password):
+        user.hashed_password = hash_password(payload.password)  # faster checks from now on
     record_event(db, "auth.login", user, request=request)
+    db.commit()
 
     token = create_access_token(subject=str(user.id), role=user.role.value, token_version=user.token_version)
     return Token(access_token=token, user=UserOut.model_validate(user))
