@@ -42,7 +42,7 @@ account**, or type one of these:
 ## Features
 
 ### Core AI pipeline
-- **Upload or YouTube import**: MP4, MOV, AVI, MKV, WEBM, with file-type and size checks, or any YouTube link (via yt-dlp).
+- **Upload or YouTube import**: MP4, MOV, AVI, MKV, WEBM, with file-type and size checks, or any YouTube link. Locally the video is downloaded with yt-dlp; online the transcript comes from [Supadata](https://supadata.ai) (see [YouTube links online](#youtube-links-online-supadata)).
 - **Speech-to-text**: OpenAI Whisper with timestamps, running locally or on Groq's hosted Whisper (`TRANSCRIBE_WITH=groq`, used online). You pick the spoken language (Tamil, Hindi, English and others) or let Whisper detect it.
 - **AI summaries**: a short summary, a detailed summary and keywords (Groq LLM).
 - **Key moments**: important segments with start and end times. Click one to jump there in the player.
@@ -75,12 +75,13 @@ account**, or type one of these:
 | Database | PostgreSQL 16 |
 | Speech-to-text | OpenAI Whisper (local, PyTorch CPU) or Groq Whisper (`whisper-large-v3-turbo`, online) |
 | Summaries and analysis | Groq API (`openai/gpt-oss-120b`), JSON-mode prompts |
-| Video and audio | FFmpeg, yt-dlp; Supadata for YouTube transcripts online |
+| Video and audio | FFmpeg, yt-dlp (local YouTube downloads) |
 | Exports | fpdf2 + HarfBuzz text shaping (PDF), python-docx (DOCX) |
 | Frontend | React 19, Vite, Tailwind CSS, React Router |
 | Auth | JWT (python-jose), bcrypt password hashing |
 | Deployment | Docker, Docker Compose, nginx; online: Vercel (frontend), Render (backend), Neon (PostgreSQL) |
-| Testing | pytest (84 backend tests), Playwright end-to-end checks |
+| YouTube transcripts (online) | [Supadata](https://supadata.ai) transcript API (captions, or AI transcription when a video has none) |
+| Testing | pytest (96 backend tests), Playwright end-to-end checks |
 
 ---
 
@@ -99,9 +100,57 @@ Browser ──► frontend (React app served by nginx) ──/api──► backe
 Processing pipeline for each video:
 
 ```
-upload / YouTube link → extract audio (FFmpeg) → transcribe (Whisper)
-   → summary + keywords + key moments (Groq) → chapters, highlights, tone → results page
+file upload   → extract audio (FFmpeg) → transcribe (Whisper, local or Groq) ─┐
+YouTube link  → local:  download (yt-dlp) → extract audio → transcribe ───────┤
+              → online: transcript from Supadata (no download) ───────────────┤
+                                                                              ▼
+        summary + keywords + key moments (Groq) → chapters, highlights, tone → results page
 ```
+
+---
+
+## YouTube links online (Supadata)
+
+YouTube blocks video downloads (and caption requests) from most cloud servers,
+including Render, with a *"confirm you're not a bot"* check. So the online
+version doesn't download YouTube videos. It asks
+**[Supadata](https://supadata.ai)**, a transcript API, for the video's
+transcript instead.
+
+**How it works**
+
+1. A user pastes a YouTube link.
+2. The backend calls Supadata's transcript endpoint
+   (`GET https://api.supadata.ai/v1/transcript`) with the link and, if chosen,
+   the spoken language. Supadata returns the video's captions, or makes an AI
+   transcription when the video has none, as timed segments.
+3. Long or caption-less videos come back as a background job, which ClipMind
+   checks every few seconds until the transcript is ready.
+4. The usual pipeline then runs on that transcript: summary, key moments,
+   chapters, highlights, tone, quizzes and downloads.
+5. The video plays through YouTube's own embedded player, so key moments and
+   chapters still jump to the right time.
+
+**Setting it up** (online backend only)
+
+| Step | What to do |
+|---|---|
+| 1 | Create a free account at **[dash.supadata.ai](https://dash.supadata.ai)** (no card needed) and copy the API key |
+| 2 | Render → `clipmind-api` → **Environment** → add `SUPADATA_API_KEY` = your key → **Save Changes** |
+| 3 | After the restart, the **YouTube Link** tab appears on the upload page |
+
+**Good to know**
+
+- **Free plan:** 100 transcripts a month. When the limit is reached, ClipMind
+  shows a clear message and suggests uploading the video file instead.
+- **Without the key,** the online upload page shows only file upload, with a
+  short note. Nothing breaks.
+- **Locally and in Docker** Supadata isn't used: YouTube videos are downloaded
+  with yt-dlp and transcribed with Whisper, as before.
+- **Errors are explained in plain words:** video not found, private or
+  age-restricted video, no speech or transcript, or limit reached.
+- The code is in `backend/app/services/youtube_transcript.py`, with tests in
+  `backend/tests/test_youtube_transcript.py`.
 
 ---
 
@@ -231,3 +280,6 @@ clipmind-ai/
   turn instead of failing.
 - For a cloud server, use at least 4 GB of RAM, set a new `SECRET_KEY`, and set
   `PUBLIC_URL` (see `docker.env.example`).
+- The free online version (Render, 512 MB) uses Groq's hosted Whisper for
+  uploads and Supadata for YouTube links, so it doesn't need PyTorch or the
+  Whisper model on the server.
