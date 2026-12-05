@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     # YOUTUBE_IMPORT=false hides YouTube import everywhere. Use it on cloud
     # servers, where YouTube usually blocks downloads ("confirm you're not a bot").
     youtube_import: bool = True
+    # With a Supadata key (https://supadata.ai, free plan: 100 videos a month),
+    # YouTube links are transcribed through Supadata instead of being
+    # downloaded: this works on cloud servers, where YouTube blocks downloads.
+    supadata_api_key: str = ""
     groq_whisper_model: str = "whisper-large-v3-turbo"
 
     # Optional Netscape-format cookies file for yt-dlp. YouTube often shows a

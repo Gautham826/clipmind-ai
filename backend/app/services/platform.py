@@ -79,9 +79,15 @@ def get_platform_settings(db: Session) -> PlatformSettings:
     return row
 
 
+def youtube_server_ready() -> bool:
+    """The server can handle YouTube links: by downloading them (YOUTUBE_IMPORT)
+    or through Supadata transcripts (SUPADATA_API_KEY)."""
+    return bool(app_settings.youtube_import or app_settings.supadata_api_key.strip())
+
+
 def youtube_import_available(row: PlatformSettings) -> bool:
-    """On only when the server allows it (YOUTUBE_IMPORT) and the admin hasn't turned it off."""
-    return bool(app_settings.youtube_import and row.youtube_import_enabled)
+    """On only when the server can handle YouTube and the admin hasn't turned it off."""
+    return bool(youtube_server_ready() and row.youtube_import_enabled)
 
 
 def delete_video_completely(db: Session, video: Video) -> None:

@@ -17,7 +17,7 @@ account**, or type one of these:
 
 | Role | Email | Password | Try this |
 |---|---|---|---|
-| 🎬 **Content Creator** | `creator@clipmind.demo` | `ClipMind@Demo1` | Upload a short video file, then open the summary, key moments, chapters and tone, and download a PDF |
+| 🎬 **Content Creator** | `creator@clipmind.demo` | `ClipMind@Demo1` | Upload a short video file or paste a YouTube link, then open the summary, key moments, chapters and tone, and download a PDF |
 | 🎓 **Educator** | `educator@clipmind.demo` | `ClipMind@Demo1` | Open a video, click **Make a quiz**, publish it, and **Share** the video with `learner@clipmind.demo` |
 | 📖 **Learner** | `learner@clipmind.demo` | `ClipMind@Demo1` | Open **Shared with me**, jump to key moments, search the transcript and **Take quiz** to see your score |
 | 🛡️ **Administrator** | `admin@clipmind.demo` | `ClipMind@Demo1` | Explore the admin console: platform overview, users and roles, all content, AI jobs and audit logs (**view-only**) |
@@ -32,8 +32,10 @@ account**, or type one of these:
   off. To try every feature without limits, create your own account with
   **Create one** on the login page.
 - Use short videos (1–5 minutes) for a quick result.
-- **YouTube import is switched off on the online demo**, because YouTube blocks
-  downloads from cloud servers. It works in the local / Docker version.
+- **YouTube links online** are transcribed through [Supadata](https://supadata.ai)
+  (YouTube blocks video downloads from cloud servers). The free plan covers 100
+  videos a month; if it runs out, upload the video file instead. Locally and in
+  Docker, YouTube videos are downloaded and transcribed with Whisper.
 
 ---
 
@@ -73,7 +75,7 @@ account**, or type one of these:
 | Database | PostgreSQL 16 |
 | Speech-to-text | OpenAI Whisper (local, PyTorch CPU) or Groq Whisper (`whisper-large-v3-turbo`, online) |
 | Summaries and analysis | Groq API (`openai/gpt-oss-120b`), JSON-mode prompts |
-| Video and audio | FFmpeg, yt-dlp |
+| Video and audio | FFmpeg, yt-dlp; Supadata for YouTube transcripts online |
 | Exports | fpdf2 + HarfBuzz text shaping (PDF), python-docx (DOCX) |
 | Frontend | React 19, Vite, Tailwind CSS, React Router |
 | Auth | JWT (python-jose), bcrypt password hashing |
@@ -183,7 +185,8 @@ All settings live in `backend/.env` (see `backend/.env.example`):
 | `SMTP_*` | Email for password-reset links (optional) |
 | `YOUTUBE_COOKIES_FILE` | Only if YouTube blocks downloads from a server |
 | `TRANSCRIBE_WITH` | `local` (Whisper on this machine) or `groq` (hosted Whisper, for small servers) |
-| `YOUTUBE_IMPORT` | `false` hides YouTube import (used online, where YouTube blocks cloud servers) |
+| `YOUTUBE_IMPORT` | `false` turns off direct YouTube downloads (YouTube blocks cloud servers) |
+| `SUPADATA_API_KEY` | Online YouTube links: transcripts from Supadata instead of downloading (free key at dash.supadata.ai) |
 | `DEMO_ACCOUNTS`, `DEMO_PASSWORD` | Demo accounts (one per role) for a public demo site, see DEPLOY.md |
 | `ADMIN_EMAILS` | Your own registered account(s) that should be full administrators |
 

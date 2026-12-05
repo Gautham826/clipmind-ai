@@ -28,5 +28,7 @@ services:
         value: ClipMind@Demo1
       - key: MAX_UPLOAD_SIZE_MB
         value: "200"
-      - key: YOUTUBE_IMPORT          # YouTube blocks downloads from cloud servers
+      - key: YOUTUBE_IMPORT          # no direct YouTube downloads: YouTube blocks cloud servers
         value: "false"
+      # YouTube links online: add SUPADATA_API_KEY in Render > Environment
+      # (free key from dash.supadata.ai). Transcripts then come from Supadata.

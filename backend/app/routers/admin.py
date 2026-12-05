@@ -45,6 +45,7 @@ from app.services.platform import (
     get_platform_settings,
     record_event,
     youtube_import_available,
+    youtube_server_ready,
 )
 from app.services.demo import block_demo_admin_writes
 from app.services.storage import LOCAL_UPLOAD_DIR, get_storage
@@ -651,7 +652,7 @@ def platform_info(db: Session = Depends(get_db)):
     return PublicPlatformInfo(
         allow_registration=row.allow_registration,
         youtube_import_enabled=youtube_on,
-        youtube_off_reason=None if youtube_on else ("server" if not app_settings.youtube_import else "admin"),
+        youtube_off_reason=None if youtube_on else ("server" if not youtube_server_ready() else "admin"),
         max_upload_size_mb=row.max_upload_size_mb,
         announcement=row.announcement,
     )

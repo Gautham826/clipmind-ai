@@ -69,8 +69,11 @@ class VideoProcessingService:
             video.status = VideoStatus.PROCESSING
             db.commit()
 
-            audio_path = self.extract_audio(db, job, video)
-            transcript_text, language, segments = self.transcribe(db, job, video, audio_path)
+            if self._use_online_transcript(video):
+                transcript_text, language, segments = self.fetch_online_transcript(db, job, video)
+            else:
+                audio_path = self.extract_audio(db, job, video)
+                transcript_text, language, segments = self.transcribe(db, job, video, audio_path)
             self.save_transcript(db, video, transcript_text, language, segments)
             self.generate_ai_insights(db, job, video)
             self.generate_analytics(db, job, video)
@@ -102,6 +105,30 @@ class VideoProcessingService:
             except OSError:
                 pass
             db.close()
+
+    @staticmethod
+    def _use_online_transcript(video: Video) -> bool:
+        """YouTube video with no downloaded file, on a server with Supadata."""
+        from app.services import youtube_transcript
+
+        is_youtube = getattr(video.source_type, "value", video.source_type) == "youtube_url"
+        has_file = bool(video.file_path) and os.path.exists(video.file_path)
+        return is_youtube and bool(video.source_url) and not has_file and youtube_transcript.enabled()
+
+    def fetch_online_transcript(self, db: Session, job: ProcessingJob, video: Video):
+        from app.services import youtube_transcript
+
+        job.current_step = JobStep.TRANSCRIPTION
+        job.progress = 20
+        db.commit()
+        text, language, segments, duration = youtube_transcript.fetch_transcript(
+            video.source_url, video.spoken_language
+        )
+        if duration and not video.duration_seconds:
+            video.duration_seconds = round(duration)
+        job.progress = 50
+        db.commit()
+        return text, language, segments
 
     def extract_audio(self, db: Session, job: ProcessingJob, video: Video) -> str:
         job.current_step = JobStep.AUDIO_EXTRACTION

@@ -33,7 +33,14 @@ from app.services.video_processing_service import VideoProcessingService
 from app.services.youtube_service import download_youtube_video, YouTubeDownloadError
 from app.schemas.youtube import YouTubeImportRequest, YouTubeImportResponse
 from app.core.database import SessionLocal
-from app.services.platform import delete_video_completely, get_platform_settings, record_event, youtube_import_available
+from app.services.platform import (
+    delete_video_completely,
+    get_platform_settings,
+    record_event,
+    youtube_import_available,
+    youtube_server_ready,
+)
+from app.services import youtube_transcript
 from app.services.languages import normalize_language
 from app.services.sharing import get_viewable_video, mark_viewed
 
@@ -339,6 +346,19 @@ def _download_and_process_youtube(video_id: uuid.UUID, url: str):
         video.status = VideoStatus.PROCESSING  # downloading counts as processing
         db.commit()
 
+        if youtube_transcript.enabled():
+            # Cloud server: no download. The pipeline fetches the transcript
+            # from Supadata and the video plays through YouTube's player.
+            if video.title in (None, "", "YouTube video (processing...)"):
+                video.title = youtube_transcript.fetch_title(url) or "YouTube video"
+            job = ProcessingJob(video_id=video.id, status=JobStatus.QUEUED,
+                                current_step=JobStep.VIDEO_UPLOADED, progress=0)
+            db.add(job)
+            db.commit()
+            db.refresh(job)
+            VideoProcessingService(video_id=video.id, job_id=job.id).run()
+            return
+
         try:
             result = download_youtube_video(url)
         except YouTubeDownloadError:
@@ -377,7 +397,7 @@ def import_youtube_video(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if not settings.youtube_import:
+    if not youtube_server_ready():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="YouTube import isn't available on this server. Upload the video file instead.",

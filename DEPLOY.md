@@ -130,9 +130,13 @@ real activity. (Demo accounts can't delete it, so it stays.)
 - **Uploaded video files are temporary** on Render's free plan: they disappear
   when the server restarts. Transcripts, summaries, key moments and quizzes are
   stored in Neon and stay. YouTube videos keep playing through YouTube's player.
-- **YouTube import is off online** (`YOUTUBE_IMPORT=false` in `render.yaml`),
-  because YouTube blocks downloads from cloud servers ("confirm you're not a
-  bot"). The upload page then shows only file upload, with a short note.
-  YouTube still works on your laptop and in Docker.
+- **YouTube links online:** YouTube blocks video downloads from cloud servers
+  ("confirm you're not a bot"), so `render.yaml` turns direct downloads off
+  (`YOUTUBE_IMPORT=false`). To accept YouTube links anyway, get a free key at
+  **dash.supadata.ai** (100 videos a month, no card) and add it on Render →
+  `clipmind-api` → **Environment** → `SUPADATA_API_KEY`. Transcripts then come
+  from Supadata; the video plays through YouTube's player. Without the key the
+  upload page shows only file upload. YouTube always works on your laptop and
+  in Docker.
 - **Updates:** push to GitHub and both Render and Vercel redeploy automatically.
 - **Changing the Groq key:** Render → Environment → `GROQ_API_KEY` → Save.
