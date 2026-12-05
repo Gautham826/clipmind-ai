@@ -525,3 +525,192 @@ input:-webkit-autofill:focus {
   }
   .land-progress { width: 40%; }
 }
+
+/* ---------- Landing page: richer motion (v2) ---------- */
+
+/* Drifting colour glows and floating sparks behind the hero */
+.land-aurora {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 900px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.land-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.35;
+  will-change: transform;
+}
+.land-blob-a { width: 420px; height: 420px; left: 5%; top: 80px; background: #6366f1; animation: land-drift-a 18s ease-in-out infinite alternate; }
+.land-blob-b { width: 360px; height: 360px; right: 8%; top: 160px; background: #0ea5e9; animation: land-drift-b 22s ease-in-out infinite alternate; }
+.land-blob-c { width: 280px; height: 280px; left: 40%; top: 420px; background: #a5b4fc; opacity: 0.2; animation: land-drift-a 26s ease-in-out infinite alternate-reverse; }
+@keyframes land-drift-a {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(120px, 60px) scale(1.15); }
+}
+@keyframes land-drift-b {
+  0% { transform: translate(0, 0) scale(1.1); }
+  100% { transform: translate(-140px, 90px) scale(0.9); }
+}
+.land-spark {
+  position: absolute;
+  bottom: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #a5b4fc;
+  box-shadow: 0 0 10px 2px rgba(125, 211, 252, 0.6);
+  opacity: 0;
+  animation-name: land-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes land-rise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-860px) scale(1.2); opacity: 0; }
+}
+
+/* Nav slides down, headline words rise one by one */
+.land-nav { animation: land-nav-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes land-nav-in {
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: none; }
+}
+.land-word {
+  display: inline-block;
+  animation: land-word-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes land-word-in {
+  from { opacity: 0; transform: translateY(0.6em) rotate(2deg); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* Shine sweeping across the main buttons */
+.land-shine { position: relative; overflow: hidden; }
+.land-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: land-shine 3.6s ease-in-out 1.5s infinite;
+}
+@keyframes land-shine {
+  0%, 60% { left: -60%; }
+  100% { left: 130%; }
+}
+
+/* Preview card: light sweep, status swap, sound wave, typing caption */
+.land-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.18) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: land-sweep 5s ease-in-out 1s infinite;
+}
+@keyframes land-sweep {
+  0%, 55% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.land-status-a { animation: land-status-out 8s ease-in-out infinite; }
+.land-status-b { animation: land-status-in 8s ease-in-out infinite; }
+@keyframes land-status-out {
+  0%, 45% { opacity: 1; transform: none; }
+  50%, 95% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes land-status-in {
+  0%, 45% { opacity: 0; transform: translateY(6px); }
+  50%, 95% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+.land-bar {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  transform-origin: bottom;
+  animation: land-bar 1s ease-in-out infinite alternate;
+}
+@keyframes land-bar {
+  0% { transform: scaleY(0.2); }
+  100% { transform: scaleY(1); }
+}
+.land-caption {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+  border-right: 2px solid rgba(255, 255, 255, 0.8);
+  animation: land-type 8s steps(44, end) infinite, land-caret 0.8s step-end infinite;
+}
+@keyframes land-type {
+  0% { width: 0; }
+  40%, 85% { width: 46ch; }
+  100% { width: 0; }
+}
+@keyframes land-caret {
+  50% { border-color: transparent; }
+}
+
+/* Feature cards: glowing edge and icon pop on hover */
+.land-card { position: relative; }
+.land-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, #6366f1, #0ea5e9);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.land-card:hover::before { opacity: 1; }
+.land-icon { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.land-card:hover .land-icon { transform: scale(1.12) rotate(-6deg); }
+
+/* Step numbers glow one after another */
+.land-step-n { display: inline-block; animation: land-step 2.4s ease-in-out infinite; }
+@keyframes land-step {
+  0%, 30%, 100% { transform: none; text-shadow: none; }
+  15% { transform: scale(1.18); text-shadow: 0 0 18px currentColor; }
+}
+
+/* Section headings: underline draws in when the section scrolls into view */
+.land-underline { position: relative; display: inline-block; }
+.land-underline::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  height: 3px;
+  width: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #6366f1, #0ea5e9);
+  transform: translateX(-50%);
+  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
+}
+.reveal.is-visible .land-underline::after,
+.reveal.is-visible.land-underline::after { width: 60%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .land-blob, .land-spark, .land-nav, .land-word, .land-shine::after, .land-sweep::before,
+  .land-status-a, .land-status-b, .land-bar, .land-caption, .land-step-n {
+    animation: none;
+  }
+  .land-spark, .land-status-b { display: none; }
+  .land-caption { border-right: none; }
+  .land-underline::after { width: 60%; transition: none; }
+}

@@ -56,9 +56,18 @@ export default function LandingPage() {
     <div className="bg-background bg-grid text-on-surface font-body-md antialiased relative overflow-x-hidden">
       <div className="light-leak-primary top-[-200px] left-[-200px]" />
       <div className="light-leak-secondary top-[20%] right-[-100px]" />
+      {/* Slowly drifting colour glows and floating sparks behind the hero */}
+      <div className="land-aurora" aria-hidden="true">
+        <span className="land-blob land-blob-a" />
+        <span className="land-blob land-blob-b" />
+        <span className="land-blob land-blob-c" />
+        {[8, 22, 37, 55, 68, 81, 93].map((left, i) => (
+          <span key={left} className="land-spark" style={{ left: `${left}%`, animationDelay: `${i * 1.3}s`, animationDuration: `${9 + (i % 3) * 3}s` }} />
+        ))}
+      </div>
 
       {/* Nav */}
-      <nav className="sticky top-4 z-50 flex items-center justify-between px-space-md py-space-sm bg-surface-container-lowest/90 backdrop-blur-md rounded-full mt-4 mx-auto w-[95%] max-w-container-max shadow-md">
+      <nav className="land-nav sticky top-4 z-50 flex items-center justify-between px-space-md py-space-sm bg-surface-container-lowest/90 backdrop-blur-md rounded-full mt-4 mx-auto w-[95%] max-w-container-max shadow-md">
         <Link to="/home" className="flex items-center gap-space-xs">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary-container via-tertiary-container to-tertiary-container flex items-center justify-center text-on-primary">
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
@@ -90,15 +99,22 @@ export default function LandingPage() {
               <span className="material-symbols-outlined text-primary text-[16px]">auto_awesome</span>
               <span className="font-label-code text-label-code text-on-primary-fixed">AI video summarization</span>
             </div>
-            <h1 className="font-headline-lg text-4xl md:text-6xl leading-tight font-bold text-on-surface tracking-tight">
-              Understand any video in{" "}
-              <span className="land-gradient-text bg-gradient-to-r from-primary-container via-tertiary-container to-primary bg-clip-text text-transparent">minutes</span>, not hours.
+            <h1 className="land-headline font-headline-lg text-4xl md:text-6xl leading-tight font-bold text-on-surface tracking-tight" aria-label="Understand any video in minutes, not hours.">
+              {["Understand", "any", "video", "in"].map((w, i) => (
+                <span key={w} className="land-word" style={{ animationDelay: `${0.15 + i * 0.09}s` }} aria-hidden="true">{w}&nbsp;</span>
+              ))}
+              <span className="land-word" style={{ animationDelay: "0.55s" }} aria-hidden="true">
+                <span className="land-gradient-text bg-gradient-to-r from-primary-container via-tertiary-container to-primary bg-clip-text text-transparent">minutes</span>,&nbsp;
+              </span>
+              {["not", "hours."].map((w, i) => (
+                <span key={w} className="land-word" style={{ animationDelay: `${0.68 + i * 0.09}s` }} aria-hidden="true">{w}{i === 0 ? "\u00a0" : ""}</span>
+              ))}
             </h1>
             <p className="font-body-md text-body-md text-on-surface-variant max-w-xl">
               ClipMind transcribes your videos, writes a summary and pinpoints the key moments, so you can jump straight to what matters.
             </p>
             <div className="flex flex-col sm:flex-row gap-space-sm pt-space-xs">
-              <Link to="/register" className={`${GRADIENT} text-on-primary px-space-lg py-3 rounded-xl font-headline-sm text-body-md shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2`}>
+              <Link to="/register" className={`land-shine ${GRADIENT} text-on-primary px-space-lg py-3 rounded-xl font-headline-sm text-body-md shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2`}>
                 <span className="material-symbols-outlined">upload</span>
                 Upload your first video
               </Link>
@@ -113,9 +129,28 @@ export default function LandingPage() {
           <div className="flex-1 w-full max-w-xl">
             <div className="land-preview relative bg-surface-container-lowest rounded-xl shadow-lg overflow-hidden">
               <div className={`h-1 ${GRADIENT}`} />
-              <div className="aspect-video bg-gradient-to-br from-primary-container/80 via-tertiary-container/70 to-tertiary-container/80 flex items-center justify-center relative">
+              <div className="land-sweep aspect-video bg-gradient-to-br from-primary-container/80 via-tertiary-container/70 to-tertiary-container/80 flex items-center justify-center relative overflow-hidden">
+                {/* Status: "Transcribing" turns into "Summary ready" */}
+                <div className="absolute top-3 left-3 h-7">
+                  <span className="land-status-a absolute whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-black/35 backdrop-blur px-2.5 py-1 text-[12px] font-semibold text-white">
+                    <span className="w-2 h-2 rounded-full bg-error animate-pulse" /> Transcribing…
+                  </span>
+                  <span className="land-status-b absolute whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-black/35 backdrop-blur px-2.5 py-1 text-[12px] font-semibold text-white">
+                    <span className="material-symbols-outlined text-[14px] text-secondary-container">check_circle</span> Summary ready
+                  </span>
+                </div>
                 <div className="land-play w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
                   <span className="material-symbols-outlined text-primary text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                </div>
+                {/* Sound wave while it "listens" */}
+                <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-end gap-[3px] h-6" aria-hidden="true">
+                  {Array.from({ length: 18 }, (_, i) => (
+                    <span key={i} className="land-bar" style={{ animationDelay: `${(i % 6) * 0.12 + (i % 2) * 0.05}s` }} />
+                  ))}
+                </div>
+                {/* Live caption typing in */}
+                <div className="absolute bottom-3 inset-x-0 flex justify-center px-4">
+                  <span className="land-caption rounded bg-black/55 px-2 py-0.5 font-label-code text-[12px] text-white">“The key idea is simple: focus on one thing.”</span>
                 </div>
               </div>
               <div className="p-space-md flex flex-col gap-space-sm">
@@ -146,14 +181,14 @@ export default function LandingPage() {
         {/* Features */}
         <section id="features" className="flex flex-col gap-space-lg scroll-mt-28">
           <div className="reveal text-center flex flex-col items-center gap-space-xs">
-            <h2 className="font-headline-lg text-headline-lg text-on-surface">Everything you need to digest a video</h2>
+            <h2 className="font-headline-lg text-headline-lg text-on-surface"><span className="land-underline">Everything you need to digest a video</span></h2>
             <p className="text-on-surface-variant max-w-2xl">From raw footage to searchable knowledge, without watching it all.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
             {FEATURES.map((f, i) => (
               <div key={f.title} style={delay(i % 3)} className="reveal">
-                <div className="h-full bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-                  <div className={`w-12 h-12 rounded-xl ${f.bg} ${f.fg} flex items-center justify-center`}>
+                <div className="land-card group h-full bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+                  <div className={`land-icon w-12 h-12 rounded-xl ${f.bg} ${f.fg} flex items-center justify-center`}>
                     <span className="material-symbols-outlined">{f.icon}</span>
                   </div>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface mt-space-xs">{f.title}</h3>
@@ -166,11 +201,11 @@ export default function LandingPage() {
 
         {/* How it works */}
         <section id="how-it-works" className="flex flex-col gap-space-lg scroll-mt-28">
-          <h2 className="reveal font-headline-lg text-headline-lg text-on-surface text-center">From upload to insight in 3 steps</h2>
+          <h2 className="reveal font-headline-lg text-headline-lg text-on-surface text-center"><span className="land-underline">From upload to insight in 3 steps</span></h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
             {STEPS.map((s, i) => (
               <div key={s.n} style={delay(i, 0.15)} className="reveal bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-xs">
-                <span className={`font-headline-lg text-headline-lg font-bold ${s.color}`}>{s.n}</span>
+                <span className={`land-step-n font-headline-lg text-headline-lg font-bold ${s.color}`} style={{ animationDelay: `${i * 0.8}s` }}>{s.n}</span>
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">{s.t}</h3>
                 <p className="font-body-sm text-body-sm text-on-surface-variant">{s.d}</p>
               </div>
@@ -180,7 +215,7 @@ export default function LandingPage() {
 
         {/* Audience */}
         <section id="audience" className="flex flex-col gap-space-lg scroll-mt-28">
-          <h2 className="reveal font-headline-lg text-headline-lg text-on-surface text-center">Built for how you use video</h2>
+          <h2 className="reveal font-headline-lg text-headline-lg text-on-surface text-center"><span className="land-underline">Built for how you use video</span></h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
             {AUDIENCES.map((a, i) => (
               <div key={a.title} style={delay(i, 0.15)} className="reveal bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm items-start">
@@ -200,7 +235,7 @@ export default function LandingPage() {
             <div className={`absolute top-0 left-0 right-0 h-1 ${GRADIENT}`} />
             <h2 className="font-headline-lg text-headline-lg text-on-surface">Ready to try it on your own video?</h2>
             <p className="text-on-surface-variant max-w-lg">Create an account and get your first summary and key moments in a few minutes.</p>
-            <Link to="/register" className={`mt-space-xs ${GRADIENT} text-on-primary px-space-xl py-3 rounded-xl font-headline-sm text-body-md shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all`}>
+            <Link to="/register" className={`land-shine mt-space-xs ${GRADIENT} text-on-primary px-space-xl py-3 rounded-xl font-headline-sm text-body-md shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all`}>
               Get Started
             </Link>
           </div>
